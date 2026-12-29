@@ -4,6 +4,7 @@ use std::time::Duration;
 use moka::future::Cache;
 use serde::Serialize;
 
+use crate::cards::CardArtifact;
 use crate::config::Config;
 use crate::models::{PluginSummary, UpstreamAsset};
 
@@ -13,6 +14,7 @@ pub struct AppCache {
     pub comments: Cache<String, serde_json::Value>,
     pub catalog: Cache<String, Arc<Vec<PluginSummary>>>,
     pub assets: Cache<String, Arc<UpstreamAsset>>,
+    pub cards: Cache<String, Arc<CardArtifact>>,
 }
 
 #[derive(Debug, Serialize)]
@@ -21,6 +23,7 @@ pub struct CacheStats {
     pub comment_entries: u64,
     pub catalog_entries: u64,
     pub asset_entries: u64,
+    pub card_entries: u64,
 }
 
 impl AppCache {
@@ -42,6 +45,10 @@ impl AppCache {
                 .max_capacity(1_000)
                 .time_to_live(Duration::from_secs(config.asset_cache_ttl_secs))
                 .build(),
+            cards: Cache::builder()
+                .max_capacity(2_000)
+                .time_to_live(Duration::from_secs(config.card_cache_ttl_secs))
+                .build(),
         }
     }
 
@@ -51,6 +58,7 @@ impl AppCache {
             comment_entries: self.comments.entry_count(),
             catalog_entries: self.catalog.entry_count(),
             asset_entries: self.assets.entry_count(),
+            card_entries: self.cards.entry_count(),
         }
     }
 }

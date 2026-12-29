@@ -11,6 +11,7 @@ use serde::Deserialize;
 use crate::client::AcodeClient;
 use crate::config::Config;
 
+pub mod cards;
 pub mod comments;
 pub mod meta;
 pub mod plugins;
@@ -24,8 +25,14 @@ pub struct AppState {
 
 pub fn build_router(state: AppState) -> Router {
     Router::new()
-        .route("/", get(index))
+        .route("/", get(cards::homepage))
+        .route("/api", get(index))
+        .route("/api/v1", get(index))
         .route("/health", get(health))
+        // Image card generator & embed endpoints
+        .route("/api/v1/cards/options", get(cards::cards_options))
+        .route("/api/v1/cards/{id}", get(cards::plugin_card))
+        .route("/card/{id}", get(cards::plugin_card))
         // Meta & ecosystem endpoints
         .route("/api/v1/meta/status", get(meta::upstream_status))
         .route("/api/v1/meta/stats", get(meta::marketplace_stats))
@@ -63,6 +70,7 @@ pub fn build_router(state: AppState) -> Router {
         // Single plugin endpoints
         .route("/api/v1/plugins/{id}", get(plugins::plugin_detail))
         .route("/api/v1/plugins/{id}/full", get(plugins::plugin_full))
+        .route("/api/v1/plugins/{id}/card", get(cards::plugin_card))
         .route(
             "/api/v1/plugins/{id}/description",
             get(plugins::plugin_description),
@@ -145,6 +153,7 @@ async fn health(
             "comments": state.config.comments_cache_ttl_secs,
             "catalog": state.config.catalog_cache_ttl_secs,
             "assets": state.config.asset_cache_ttl_secs,
+            "cards": state.config.card_cache_ttl_secs,
         }
     }))
 }
@@ -155,8 +164,14 @@ async fn index(State(state): State<AppState>) -> Json<serde_json::Value> {
         "version": env!("CARGO_PKG_VERSION"),
         "upstream": state.client.base_url(),
         "docs": "See api.md for complete endpoint documentation.",
+        "homepage": "GET / (Acode Plugin Card Studio customizer)",
         "endpoints": {
             "health": "GET /health[?deep=true]",
+            "cards": {
+                "card": "GET /card/{id}[?type=&theme=&show=&hide=&accent=&bg=&fg=&radius=&numbers=&animated=&width=&download=]",
+                "api_card": "GET /api/v1/cards/{id} (alias) / GET /api/v1/plugins/{id}/card",
+                "options": "GET /api/v1/cards/options"
+            },
             "plugins": {
                 "list": "GET /api/v1/plugins?q=&mode=&order_by=&page=&limit=&price=&supported_editor=&user=&ios=",
                 "all": "GET /api/v1/plugins/all?q=&price=&supported_editor=&keyword=&license=&author_verified=&order_by=&ios=",

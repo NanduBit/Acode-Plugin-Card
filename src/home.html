@@ -1,0 +1,1427 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Acode Plugin Card Studio — Beautiful SVG cards for Acode plugins</title>
+<meta name="description" content="Generate customizable, embeddable SVG cards for any Acode plugin. Pick a layout, theme, data fields and colors, then copy the embed code or download SVG/PNG.">
+<meta name="theme-color" content="#0b0c0f">
+<style>
+:root{
+  --bg:#0b0c0f;
+  --panel:#12141a;
+  --panel-2:#171a22;
+  --panel-3:#1c202b;
+  --line:#242a36;
+  --line-soft:#1d222c;
+  --text:#eef1f6;
+  --muted:#98a3b6;
+  --faint:#6c778b;
+  --accent:#3499fe;
+  --accent-soft:rgba(52,153,254,.14);
+  --accent-2:#5eead4;
+  --amber:#fbb315;
+  --danger:#ff6b7a;
+  --good:#34d399;
+  --radius:16px;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{color-scheme:dark}
+body{
+  margin:0;
+  min-height:100vh;
+  font-family:var(--sans);
+  color:var(--text);
+  background:var(--bg);
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+body::before{
+  content:"";
+  position:fixed;
+  inset:0;
+  z-index:-2;
+  background:
+    radial-gradient(900px 520px at 8% -8%, rgba(52,153,254,.20), transparent 62%),
+    radial-gradient(760px 520px at 96% 4%, rgba(94,234,212,.10), transparent 60%),
+    radial-gradient(900px 620px at 60% 110%, rgba(251,179,21,.06), transparent 65%),
+    var(--bg);
+}
+body::after{
+  content:"";
+  position:fixed;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+  background-image:linear-gradient(rgba(255,255,255,.028) 1px, transparent 1px),linear-gradient(90deg, rgba(255,255,255,.028) 1px, transparent 1px);
+  background-size:44px 44px;
+  mask-image:linear-gradient(to bottom, rgba(0,0,0,.9), rgba(0,0,0,.25) 65%, transparent);
+}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+button,input{font-family:inherit}
+button{color:inherit}
+::selection{background:rgba(52,153,254,.35)}
+
+.topbar{
+  max-width:1460px;
+  margin:0 auto;
+  padding:22px 28px 8px;
+  display:flex;
+  align-items:center;
+  gap:18px;
+  flex-wrap:wrap;
+}
+.brand{display:flex;align-items:center;gap:13px;min-width:0}
+.brand-mark{
+  width:44px;height:44px;border-radius:13px;
+  display:grid;place-items:center;
+  background:linear-gradient(145deg,#1f2b3f,#101522);
+  border:1px solid #2c3b55;
+  box-shadow:0 8px 24px rgba(52,153,254,.18), inset 0 1px 0 rgba(255,255,255,.06);
+  flex:none;
+}
+.brand-title{font-size:19px;font-weight:750;letter-spacing:-.02em;line-height:1.15}
+.brand-title span{color:var(--accent)}
+.brand-sub{font-size:12.5px;color:var(--muted);margin-top:2px}
+.top-links{margin-left:auto;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.top-links a{
+  font-size:12.5px;font-weight:600;color:var(--muted);
+  padding:8px 11px;border-radius:9px;border:1px solid transparent;
+  transition:color .15s,border-color .15s,background .15s;
+}
+.top-links a:hover{color:var(--text);text-decoration:none;background:rgba(255,255,255,.04);border-color:var(--line)}
+.top-links a.accent{color:var(--accent);background:var(--accent-soft);border-color:rgba(52,153,254,.3)}
+
+.studio{
+  max-width:1460px;
+  margin:0 auto;
+  padding:14px 28px 40px;
+  display:grid;
+  grid-template-columns:minmax(360px,440px) minmax(0,1fr);
+  gap:22px;
+  align-items:start;
+}
+.controls{display:flex;flex-direction:column;gap:14px;min-width:0}
+.panel{
+  background:linear-gradient(180deg, rgba(23,26,34,.94), rgba(17,19,25,.94));
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:16px;
+  box-shadow:0 14px 34px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.025);
+}
+.section-head{display:flex;align-items:center;gap:10px;margin:0 0 12px}
+.section-head h2{font-size:13px;font-weight:750;letter-spacing:.04em;text-transform:uppercase;margin:0;color:#d6dcea}
+.section-head .hint{font-size:11.5px;color:var(--faint);margin-left:auto;font-weight:500}
+.section-head .link-btn{margin-left:auto}
+
+.plugin-row{display:flex;gap:8px}
+.input-wrap{position:relative;flex:1;min-width:0}
+.input-wrap svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--faint);pointer-events:none}
+#plugin-id{
+  width:100%;height:42px;border-radius:11px;
+  border:1px solid var(--line);background:#0c0e13;color:var(--text);
+  padding:0 12px 0 36px;font-size:14px;font-family:var(--mono);
+  outline:none;transition:border-color .15s, box-shadow .15s;
+}
+#plugin-id::placeholder{color:#5a6578}
+#plugin-id:focus{border-color:rgba(52,153,254,.7);box-shadow:0 0 0 3px rgba(52,153,254,.16)}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:11px}
+.quick .label{font-size:11px;color:var(--faint);display:flex;align-items:center;margin-right:2px}
+.chip-btn{
+  border:1px solid var(--line);background:var(--panel-3);color:#c2cbd9;
+  font-size:11.5px;font-weight:550;padding:5px 9px;border-radius:999px;cursor:pointer;
+  max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  transition:border-color .15s,color .15s,background .15s;
+}
+.chip-btn:hover{border-color:rgba(52,153,254,.55);color:#fff;background:#1f2737}
+.chip-btn:active{transform:translateY(1px)}
+
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;
+  height:42px;padding:0 14px;border-radius:11px;
+  border:1px solid var(--line);background:var(--panel-3);color:var(--text);
+  font-size:13px;font-weight:650;cursor:pointer;white-space:nowrap;
+  transition:border-color .15s,background .15s,transform .05s,opacity .15s;
+}
+.btn:hover{border-color:#3a465c;background:#222838;text-decoration:none}
+.btn:active{transform:translateY(1px)}
+.btn:disabled,.btn[aria-disabled="true"]{opacity:.45;cursor:not-allowed;transform:none}
+.btn.primary{background:linear-gradient(180deg,#3ea2ff,#2687ee);border-color:#4aa8ff;color:#fff;box-shadow:0 8px 22px rgba(52,153,254,.28)}
+.btn.primary:hover{background:linear-gradient(180deg,#52adff,#3395fb);border-color:#6bb7ff}
+.btn.ghost{background:transparent}
+.btn.small{height:32px;padding:0 11px;font-size:12px;border-radius:9px}
+.link-btn{
+  background:none;border:none;padding:0;cursor:pointer;
+  font-size:11.5px;font-weight:600;color:var(--accent);
+}
+.link-btn:hover{text-decoration:underline}
+.link-btn:disabled{color:var(--faint);cursor:default;text-decoration:none}
+
+.type-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.type-btn{
+  text-align:left;border:1px solid var(--line);background:#10131a;
+  border-radius:12px;padding:10px 11px;cursor:pointer;
+  display:flex;flex-direction:column;gap:2px;min-width:0;
+  transition:border-color .15s,background .15s,box-shadow .15s;
+}
+.type-btn:hover{border-color:#3a465c;background:#141925}
+.type-btn b{font-size:12.5px;font-weight:700;color:#e6ecf6;display:flex;align-items:center;gap:6px}
+.type-btn span{font-size:11px;color:var(--faint);line-height:1.35;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.type-btn.active{border-color:rgba(52,153,254,.85);background:linear-gradient(180deg,rgba(52,153,254,.16),rgba(52,153,254,.06));box-shadow:0 0 0 1px rgba(52,153,254,.25) inset}
+.type-btn .dims{margin-left:auto;font-size:9.5px;font-weight:600;color:var(--faint);font-family:var(--mono);flex:none}
+
+.theme-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.theme-btn{
+  display:flex;align-items:center;gap:9px;
+  border:1px solid var(--line);background:#10131a;border-radius:11px;
+  padding:7px 9px;cursor:pointer;min-width:0;text-align:left;
+  transition:border-color .15s,background .15s;
+}
+.theme-btn:hover{border-color:#3a465c;background:#141925}
+.theme-btn.active{border-color:rgba(52,153,254,.85);background:rgba(52,153,254,.09)}
+.swatch{
+  width:26px;height:26px;border-radius:8px;flex:none;position:relative;overflow:hidden;
+  background:var(--sw-bg,#101011);
+  border:1px solid rgba(255,255,255,.14);
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.2);
+}
+.swatch::before{content:"";position:absolute;inset:0;background:linear-gradient(135deg, transparent 42%, var(--sw-accent,#3499fe) 42% 70%, var(--sw-accent2,#5eead4) 70%)}
+.swatch::after{content:"";position:absolute;left:4px;top:4px;width:8px;height:3px;border-radius:2px;background:var(--sw-fg,#fff);opacity:.85}
+.theme-meta{min-width:0;display:flex;flex-direction:column;gap:1px}
+.theme-meta b{font-size:12px;font-weight:650;color:#dfe6f2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.theme-meta small{font-size:10px;color:var(--faint);font-family:var(--mono)}
+
+.feature-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.feat{
+  display:flex;align-items:center;gap:8px;cursor:pointer;
+  padding:7px 9px;border-radius:10px;border:1px solid var(--line-soft);
+  background:#10131a;user-select:none;min-width:0;
+  transition:border-color .15s,background .15s;
+}
+.feat:hover{border-color:#323c4f}
+.feat input{position:absolute;opacity:0;pointer-events:none}
+.feat .box{
+  width:16px;height:16px;border-radius:5px;flex:none;
+  border:1.5px solid #3b465a;background:#0b0d12;
+  display:grid;place-items:center;transition:all .15s;
+}
+.feat .box svg{opacity:0;transform:scale(.6);transition:all .15s;color:#fff}
+.feat input:checked + .box{background:linear-gradient(180deg,#3ea2ff,#2687ee);border-color:#4aa8ff;box-shadow:0 0 10px rgba(52,153,254,.35)}
+.feat input:checked + .box svg{opacity:1;transform:scale(1)}
+.feat input:focus-visible + .box{outline:2px solid rgba(52,153,254,.65);outline-offset:2px}
+.feat .name{font-size:11.8px;font-weight:600;color:#cfd7e5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.feat:has(input:checked){border-color:rgba(52,153,254,.30);background:rgba(52,153,254,.07)}
+.feat:has(input:checked) .name{color:#f1f5fb}
+
+.style-rows{display:flex;flex-direction:column;gap:12px}
+.style-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.style-label{font-size:12px;font-weight:600;color:#c3ccdc;width:112px;flex:none}
+.seg{display:inline-flex;background:#0c0e13;border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px}
+.seg button{
+  border:none;background:transparent;color:var(--muted);cursor:pointer;
+  font-size:11.5px;font-weight:650;padding:5px 12px;border-radius:7px;
+}
+.seg button.active{background:var(--panel-3);color:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+.range-wrap{display:flex;align-items:center;gap:10px;flex:1;min-width:170px}
+input[type=range]{
+  -webkit-appearance:none;appearance:none;height:4px;border-radius:99px;flex:1;
+  background:linear-gradient(90deg,var(--accent) var(--fill,50%),#283040 var(--fill,50%));
+  outline:none;cursor:pointer;
+}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;background:#fff;border:2px solid var(--accent);box-shadow:0 2px 8px rgba(0,0,0,.4)}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff;border:2px solid var(--accent)}
+.range-val{font-family:var(--mono);font-size:11.5px;color:var(--muted);min-width:34px;text-align:right}
+.num-input{
+  width:96px;height:32px;border-radius:9px;border:1px solid var(--line);
+  background:#0c0e13;color:var(--text);padding:0 9px;font-family:var(--mono);font-size:12px;outline:none;
+}
+.num-input:focus{border-color:rgba(52,153,254,.65);box-shadow:0 0 0 3px rgba(52,153,254,.13)}
+.row-note{font-size:11px;color:var(--faint)}
+.color-row{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
+.color-row input[type=color]{
+  width:32px;height:30px;padding:0;border:1px solid var(--line);border-radius:8px;
+  background:none;cursor:pointer;flex:none;overflow:hidden;
+}
+.color-row input[type=color]::-webkit-color-swatch-wrapper{padding:2px}
+.color-row input[type=color]::-webkit-color-swatch{border:none;border-radius:5px}
+.color-hex{font-family:var(--mono);font-size:11px;color:var(--muted);width:64px}
+.auto-btn{
+  border:1px solid var(--line);background:transparent;color:var(--muted);
+  font-size:10.5px;font-weight:650;padding:4px 8px;border-radius:7px;cursor:pointer;
+}
+.auto-btn:hover:not(:disabled){border-color:#3b465c;color:#fff}
+.auto-btn:disabled{opacity:.35;cursor:default}
+.auto-btn.is-custom{border-color:rgba(251,179,21,.55);color:var(--amber)}
+.switch{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:12px;color:#c3ccdc}
+.switch input{position:absolute;opacity:0;pointer-events:none}
+.switch .track{width:34px;height:20px;border-radius:99px;background:#232a37;border:1px solid #30394b;position:relative;transition:all .15s;flex:none}
+.switch .track::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#aab4c5;transition:all .15s}
+.switch input:checked + .track{background:linear-gradient(180deg,#3ea2ff,#2687ee);border-color:#4aa8ff}
+.switch input:checked + .track::after{left:16px;background:#fff}
+.switch input:focus-visible + .track{outline:2px solid rgba(52,153,254,.65);outline-offset:2px}
+
+.preview-pane{position:sticky;top:18px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.preview-card{
+  background:linear-gradient(180deg, rgba(23,26,34,.94), rgba(17,19,25,.94));
+  border:1px solid var(--line);border-radius:18px;padding:16px;
+  box-shadow:0 18px 44px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.025);
+}
+.preview-head{display:flex;align-items:flex-start;gap:12px;margin-bottom:12px}
+.preview-head h2{margin:0;font-size:14px;font-weight:750;letter-spacing:-.01em}
+.preview-head p{margin:3px 0 0;font-size:11.5px;color:var(--muted);font-family:var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:70ch}
+.badge{
+  margin-left:auto;flex:none;font-family:var(--mono);font-size:10.5px;font-weight:600;
+  color:#b8c3d6;background:#0d1016;border:1px solid var(--line);
+  padding:4px 8px;border-radius:999px;
+}
+.stage{
+  position:relative;border-radius:14px;min-height:300px;
+  display:flex;align-items:center;justify-content:center;
+  padding:22px;
+  background:
+    radial-gradient(500px 220px at 50% 0%, rgba(52,153,254,.10), transparent 70%),
+    linear-gradient(180deg,#0a0c10,#0d0f15);
+  border:1px solid var(--line-soft);
+  overflow:hidden;
+}
+.stage::before{
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:.5;
+  background-image:radial-gradient(rgba(255,255,255,.08) 1px, transparent 1px);
+  background-size:18px 18px;
+  mask-image:radial-gradient(ellipse at center, rgba(0,0,0,.7), transparent 78%);
+}
+#preview-img{
+  position:relative;z-index:1;display:block;
+  max-width:100%;height:auto;max-height:70vh;
+  border-radius:8px;
+  filter:drop-shadow(0 16px 34px rgba(0,0,0,.45));
+  transition:opacity .18s, filter .18s;
+}
+#preview-img[hidden]{display:none}
+.stage.is-loading #preview-img{opacity:.45;filter:blur(1px) drop-shadow(0 16px 34px rgba(0,0,0,.45))}
+.stage-empty,.stage-error{
+  position:relative;z-index:1;text-align:center;max-width:420px;padding:20px;
+  font-size:13px;color:var(--muted);line-height:1.55;
+}
+.stage-empty strong,.stage-error strong{display:block;color:#dfe6f2;font-size:14px;margin-bottom:4px}
+.stage-error{color:#ffb3bb}
+.stage-error strong{color:#ff8f9b}
+.stage-empty[hidden],.stage-error[hidden]{display:none}
+.spinner{
+  position:absolute;z-index:2;top:12px;right:12px;width:18px;height:18px;border-radius:50%;
+  border:2px solid rgba(255,255,255,.15);border-top-color:var(--accent);
+  animation:spin .7s linear infinite;
+}
+.spinner[hidden]{display:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}
+
+.embed-head{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.embed-head h2{margin:0;font-size:13px;font-weight:750;letter-spacing:.04em;text-transform:uppercase;color:#d6dcea}
+.tabs{display:inline-flex;background:#0c0e13;border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px;margin-left:auto}
+.tabs button{border:none;background:transparent;color:var(--muted);font-size:11px;font-weight:650;padding:5px 9px;border-radius:7px;cursor:pointer}
+.tabs button.active{background:var(--panel-3);color:#fff}
+.code-wrap{display:flex;gap:8px;align-items:stretch}
+.code-wrap pre{
+  flex:1;min-width:0;margin:0;padding:12px 13px;border-radius:11px;
+  background:#0a0c11;border:1px solid var(--line-soft);
+  overflow:auto;max-height:150px;
+}
+.code-wrap code{font-family:var(--mono);font-size:11.5px;line-height:1.55;color:#b9d9ff;white-space:pre-wrap;word-break:break-all}
+.code-wrap .btn{align-self:flex-start;height:36px}
+.links-row{
+  display:flex;align-items:center;gap:8px;margin-top:10px;
+  font-size:11px;color:var(--faint);min-width:0;
+}
+.links-row code{
+  flex:1;min-width:0;font-family:var(--mono);font-size:11px;color:var(--muted);
+  background:#0c0e13;border:1px solid var(--line-soft);border-radius:8px;padding:6px 9px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.links-row .btn{height:30px;flex:none}
+.note{font-size:11.5px;color:var(--faint);line-height:1.6;padding:0 4px}
+.note code{font-family:var(--mono);font-size:11px;color:#a9b7cc;background:rgba(255,255,255,.045);padding:1px 5px;border-radius:5px}
+
+footer{
+  max-width:1460px;margin:0 auto;padding:0 28px 34px;
+  display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;
+  font-size:11.5px;color:var(--faint);
+}
+footer a{color:var(--muted)}
+footer a:hover{color:var(--text)}
+
+.toast{
+  position:fixed;left:50%;bottom:24px;transform:translate(-50%,14px);
+  background:#1b2230;border:1px solid #33405a;color:#f1f5fb;
+  padding:9px 14px;border-radius:11px;font-size:12.5px;font-weight:600;
+  box-shadow:0 14px 40px rgba(0,0,0,.5);
+  opacity:0;pointer-events:none;transition:all .18s;z-index:50;
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width:1080px){
+  .studio{grid-template-columns:1fr}
+  .preview-pane{position:static}
+  .stage{min-height:220px}
+}
+@media (max-width:620px){
+  .topbar{padding:16px 16px 6px}
+  .studio{padding:12px 16px 30px;gap:14px}
+  .panel,.preview-card{padding:13px;border-radius:14px}
+  .top-links{width:100%;margin-left:0}
+  .type-grid,.theme-grid,.feature-grid{grid-template-columns:1fr 1fr}
+  .style-label{width:100%}
+  footer{padding:0 16px 26px}
+  #preview-img{max-height:55vh}
+  .stage{padding:12px;min-height:180px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition:none!important;animation:none!important}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark" aria-hidden="true">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+        <path d="M12 2.6 3.6 7.3v9.4L12 21.4l8.4-4.7V7.3L12 2.6Z" stroke="#3499fe" stroke-width="1.6"/>
+        <path d="M9.3 9.2 6.7 12l2.6 2.8M14.7 9.2 17.3 12l-2.6 2.8M12.8 8.6l-1.6 6.8" stroke="#5eead4" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </div>
+    <div>
+      <div class="brand-title">Acode Plugin <span>Card Studio</span></div>
+      <div class="brand-sub">Self-contained SVG cards for every plugin on acode.app</div>
+    </div>
+  </div>
+  <nav class="top-links" aria-label="Links">
+    <a href="https://acode.app/plugins" target="_blank" rel="noopener">Browse plugins ↗</a>
+    <a href="/api" target="_blank" rel="noopener">API index</a>
+    <a class="accent" href="/api/v1/cards/options" target="_blank" rel="noopener">Options JSON</a>
+  </nav>
+</header>
+
+<main class="studio">
+  <section class="controls" aria-label="Card customizer">
+    <div class="panel">
+      <div class="section-head">
+        <h2>Plugin</h2>
+        <span class="hint">Live preview updates as you type</span>
+      </div>
+      <form id="plugin-form" class="plugin-row" autocomplete="off">
+        <div class="input-wrap">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.4-3.4"/></svg>
+          <input id="plugin-id" list="plugin-list" placeholder="e.g. acode.ai.agent" spellcheck="false" autocapitalize="off" aria-label="Plugin ID">
+        </div>
+        <button class="btn primary" type="submit">Render</button>
+      </form>
+      <datalist id="plugin-list"></datalist>
+      <div class="quick" id="quick-picks">
+        <span class="label">Try:</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="section-head">
+        <h2>Card type</h2>
+        <span class="hint" id="type-hint"></span>
+      </div>
+      <div class="type-grid" id="type-grid" role="radiogroup" aria-label="Card type"></div>
+    </div>
+
+    <div class="panel">
+      <div class="section-head">
+        <h2>Theme</h2>
+        <span class="hint">16 palettes · custom colors below</span>
+      </div>
+      <div class="theme-grid" id="theme-grid" role="radiogroup" aria-label="Theme"></div>
+    </div>
+
+    <div class="panel">
+      <div class="section-head">
+        <h2>Features</h2>
+        <button class="link-btn" id="reset-features" type="button">Reset to defaults</button>
+      </div>
+      <div class="feature-grid" id="feature-grid"></div>
+    </div>
+
+    <div class="panel">
+      <div class="section-head">
+        <h2>Style &amp; format</h2>
+        <button class="link-btn" id="reset-style" type="button">Reset style</button>
+      </div>
+      <div class="style-rows">
+        <div class="style-row">
+          <span class="style-label">Numbers</span>
+          <div class="seg" id="numbers-seg" role="group" aria-label="Number format">
+            <button type="button" data-value="short">Short · 25.2k</button>
+            <button type="button" data-value="exact">Exact · 24,699</button>
+          </div>
+        </div>
+        <div class="style-row">
+          <span class="style-label">Corner radius</span>
+          <div class="range-wrap">
+            <input type="range" id="radius-range" min="0" max="64" step="1" value="26" aria-label="Corner radius">
+            <span class="range-val" id="radius-val">26</span>
+          </div>
+        </div>
+        <div class="style-row">
+          <span class="style-label">Output width</span>
+          <input type="number" class="num-input" id="width-input" min="100" max="4096" step="10" placeholder="auto" aria-label="Output width in pixels">
+          <span class="row-note">px · blank keeps native width</span>
+        </div>
+        <div class="style-row">
+          <span class="style-label">Animation</span>
+          <label class="switch">
+            <input type="checkbox" id="animated-toggle">
+            <span class="track"></span>
+            <span>Subtle float / pulse (honors reduced-motion)</span>
+          </label>
+        </div>
+        <div class="style-row">
+          <span class="style-label">Accent color</span>
+          <div class="color-row">
+            <input type="color" id="color-accent" value="#3499fe" aria-label="Accent color">
+            <span class="color-hex" id="hex-accent">#3499fe</span>
+            <button type="button" class="auto-btn" data-auto="accent" disabled>Auto</button>
+          </div>
+        </div>
+        <div class="style-row">
+          <span class="style-label">Background</span>
+          <div class="color-row">
+            <input type="color" id="color-bg" value="#101011" aria-label="Background color">
+            <span class="color-hex" id="hex-bg">#101011</span>
+            <button type="button" class="auto-btn" data-auto="bg" disabled>Auto</button>
+          </div>
+        </div>
+        <div class="style-row">
+          <span class="style-label">Text color</span>
+          <div class="color-row">
+            <input type="color" id="color-fg" value="#f1f2f4" aria-label="Text color">
+            <span class="color-hex" id="hex-fg">#f1f2f4</span>
+            <button type="button" class="auto-btn" data-auto="fg" disabled>Auto</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="preview-pane" aria-label="Live preview and embed">
+    <div class="preview-card">
+      <div class="preview-head">
+        <div style="min-width:0">
+          <h2>Live preview</h2>
+          <p id="preview-meta">Fetching card…</p>
+        </div>
+        <span class="badge" id="preview-dims">SVG</span>
+      </div>
+      <div class="stage" id="stage">
+        <div class="stage-empty" id="stage-empty">
+          <strong>Enter a plugin ID to render a card</strong>
+          Type an ID like <code>acode.ai.agent</code> above, or pick one of the popular plugins.
+        </div>
+        <img id="preview-img" alt="Plugin card preview" hidden>
+        <div class="stage-error" id="stage-error" hidden>
+          <strong>Couldn't render this card</strong>
+          <span id="error-text"></span>
+        </div>
+        <div class="spinner" id="spinner" hidden></div>
+      </div>
+      <div class="actions">
+        <button id="dl-svg" class="btn primary" type="button" disabled>Download SVG</button>
+        <button id="dl-png" class="btn" type="button" disabled>Download PNG</button>
+        <a id="open-svg" class="btn ghost" target="_blank" rel="noopener" aria-disabled="true">Open raw SVG ↗</a>
+      </div>
+    </div>
+
+    <div class="preview-card">
+      <div class="embed-head">
+        <h2>Embed</h2>
+        <div class="tabs" id="embed-tabs" role="tablist" aria-label="Embed format">
+          <button type="button" data-tab="markdown" class="active" role="tab" aria-selected="true">Markdown</button>
+          <button type="button" data-tab="html" role="tab" aria-selected="false">HTML</button>
+          <button type="button" data-tab="bbcode" role="tab" aria-selected="false">BBCode</button>
+          <button type="button" data-tab="url" role="tab" aria-selected="false">URL</button>
+        </div>
+      </div>
+      <div class="code-wrap">
+        <pre><code id="embed-code">Enter a plugin ID to generate embed code.</code></pre>
+        <button id="copy-embed" class="btn primary small" type="button" disabled>Copy</button>
+      </div>
+      <div class="links-row">
+        <span>Card URL</span>
+        <code id="card-url">—</code>
+        <button id="copy-url" class="btn ghost small" type="button" disabled>Copy URL</button>
+      </div>
+    </div>
+
+    <p class="note">
+      Every card is a standalone SVG served by <code>GET /card/{id}</code> with inline icon data and optional
+      animation. Query options like <code>type</code>, <code>theme</code>, <code>show</code>/<code>hide</code>,
+      <code>radius</code>, <code>width</code> and custom colors are all reflected in the URL above.
+      Full parameter list in <a href="/api/v1/cards/options" target="_blank" rel="noopener">options JSON</a>.
+    </p>
+  </section>
+</main>
+
+<footer>
+  <span>Acode Plugin Card Studio · Rust + SVG · data from <a href="https://acode.app" target="_blank" rel="noopener">acode.app</a></span>
+  <span><a href="/health?deep=true" target="_blank" rel="noopener">/health</a> · <a href="/api" target="_blank" rel="noopener">/api</a> · <a href="/api/v1/plugins/popular" target="_blank" rel="noopener">/api/v1/plugins/popular</a></span>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const featureIds = ['icon', 'author', 'verified', 'description', 'keywords', 'stats', 'version', 'license', 'editor', 'price', 'comments', 'updated', 'branding'];
+
+  const els = {
+    pluginForm: document.getElementById('plugin-form'),
+    pluginId: document.getElementById('plugin-id'),
+    datalist: document.getElementById('plugin-list'),
+    quickPicks: document.getElementById('quick-picks'),
+    typeGrid: document.getElementById('type-grid'),
+    typeHint: document.getElementById('type-hint'),
+    themeGrid: document.getElementById('theme-grid'),
+    featureGrid: document.getElementById('feature-grid'),
+    resetFeatures: document.getElementById('reset-features'),
+    resetStyle: document.getElementById('reset-style'),
+    numbersSeg: document.getElementById('numbers-seg'),
+    radiusRange: document.getElementById('radius-range'),
+    radiusVal: document.getElementById('radius-val'),
+    widthInput: document.getElementById('width-input'),
+    animatedToggle: document.getElementById('animated-toggle'),
+    stage: document.getElementById('stage'),
+    img: document.getElementById('preview-img'),
+    empty: document.getElementById('stage-empty'),
+    error: document.getElementById('stage-error'),
+    errorText: document.getElementById('error-text'),
+    spinner: document.getElementById('spinner'),
+    meta: document.getElementById('preview-meta'),
+    dims: document.getElementById('preview-dims'),
+    dlSvg: document.getElementById('dl-svg'),
+    dlPng: document.getElementById('dl-png'),
+    openSvg: document.getElementById('open-svg'),
+    embedTabs: document.getElementById('embed-tabs'),
+    embedCode: document.getElementById('embed-code'),
+    copyEmbed: document.getElementById('copy-embed'),
+    cardUrl: document.getElementById('card-url'),
+    copyUrl: document.getElementById('copy-url'),
+    toast: document.getElementById('toast'),
+  };
+
+  const state = {
+    id: 'acode.ai.agent',
+    type: 'hero',
+    theme: 'acode',
+    features: new Set(),
+    numbers: 'short',
+    radius: 26,
+    width: null,
+    animated: false,
+    accent: null,
+    bg: null,
+    fg: null,
+  };
+
+  let meta = null;
+  let featureEls = new Map();
+  let currentSvgBlob = null;
+  let previewObjectUrl = null;
+  let previewInfo = { name: 'Acode AI Agent', w: 900, h: 288 };
+  let lastRenderedUrl = '';
+  let activeTab = 'markdown';
+  let reqSeq = 0;
+  let renderTimer = 0;
+  let toastTimer = 0;
+
+  const pageTitle = 'Acode Plugin Card Studio — Beautiful SVG cards for Acode plugins';
+
+  function template() {
+    return meta.types.find((t) => t.id === state.type) || meta.types[0];
+  }
+  function theme() {
+    return meta.themes.find((t) => t.id === state.theme) || meta.themes[0];
+  }
+  function fmtDim(n) {
+    return Number.isInteger(n) ? String(n) : String(Math.round(n * 100) / 100);
+  }
+  function safeId() {
+    return (state.id.trim() || 'plugin').replace(/[^a-zA-Z0-9._-]+/g, '_');
+  }
+  function escapeHtml(value) {
+    return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  // -------------------------------------------------------------------------
+  // URL construction
+  // -------------------------------------------------------------------------
+
+  function buildParams(download) {
+    const q = new URLSearchParams();
+    const tpl = template();
+    if (state.type !== 'hero') q.set('type', state.type);
+    if (state.theme !== 'acode') q.set('theme', state.theme);
+    const defaults = new Set(tpl.defaults);
+    const show = featureIds.filter((id) => state.features.has(id) && !defaults.has(id));
+    const hide = tpl.defaults.filter((id) => !state.features.has(id));
+    if (show.length) q.set('show', show.join(','));
+    if (hide.length) q.set('hide', hide.join(','));
+    if (state.numbers === 'exact') q.set('numbers', 'exact');
+    if (Math.abs(state.radius - tpl.radius) > 0.01) q.set('radius', String(Math.round(state.radius * 10) / 10));
+    if (state.width) q.set('width', String(state.width));
+    if (state.animated) q.set('animated', '1');
+    if (state.accent) q.set('accent', state.accent);
+    if (state.bg) q.set('bg', state.bg);
+    if (state.fg) q.set('fg', state.fg);
+    if (download) q.set('download', '1');
+    return q;
+  }
+
+  function cardUrl(download) {
+    const id = state.id.trim();
+    const qs = buildParams(!!download).toString();
+    return `${location.origin}/card/${encodeURIComponent(id)}${qs ? '?' + qs : ''}`;
+  }
+
+  function persistState() {
+    const qs = new URLSearchParams();
+    qs.set('id', state.id.trim());
+    const cardParams = buildParams(false);
+    for (const [key, value] of cardParams) qs.set(key, value);
+    const url = `${location.pathname}?${qs.toString()}`;
+    try {
+      history.replaceState(null, '', url);
+    } catch (_) {}
+  }
+
+  function parseInitialState() {
+    const q = new URLSearchParams(location.search);
+    const idParam = q.get('id') || q.get('plugin');
+    if (idParam && idParam.trim()) state.id = idParam.trim();
+
+    const typeAliases = {
+      default: 'hero', wide: 'hero', badge: 'compact', slim: 'compact',
+      analytics: 'stats', stat: 'stats', term: 'terminal', cli: 'terminal', console: 'terminal',
+      clean: 'minimal', strip: 'minimal', og: 'banner', social: 'banner', square: 'tile', poster: 'tile',
+    };
+    const typeParam = (q.get('type') || q.get('template') || q.get('style') || q.get('layout') || '').toLowerCase();
+    const typeKey = typeAliases[typeParam] || typeParam;
+    let tpl = meta.types.find((t) => t.id === 'hero') || meta.types[0];
+    if (typeKey) {
+      const found = meta.types.find((t) => t.id === typeKey);
+      if (found) tpl = found;
+    }
+    state.type = tpl.id;
+
+    const themeAliases = {
+      'acode-dark': 'acode', dark: 'acode', light: 'acode-light',
+      'tokyo-night': 'tokyonight', tokyo: 'tokyonight', 'catppuccin-mocha': 'catppuccin',
+      mocha: 'catppuccin', github: 'github-dark', synth: 'synthwave',
+    };
+    const themeParam = (q.get('theme') || '').toLowerCase();
+    const themeKey = themeAliases[themeParam] || themeParam;
+    if (themeKey) {
+      const found = meta.themes.find((t) => t.id === themeKey);
+      if (found) state.theme = found.id;
+    }
+
+    state.features = new Set(tpl.defaults);
+    const show = q.get('show');
+    const hide = q.get('hide');
+    if (show) {
+      for (const raw of show.split(',')) {
+        const id = raw.trim().toLowerCase();
+        if (id === 'all') featureIds.forEach((f) => state.features.add(f));
+        else if (featureIds.includes(id)) state.features.add(id);
+      }
+    }
+    if (hide) {
+      for (const raw of hide.split(',')) {
+        const id = raw.trim().toLowerCase();
+        if (id === 'all') featureIds.forEach((f) => state.features.delete(f));
+        else if (featureIds.includes(id)) state.features.delete(id);
+      }
+    }
+    for (const id of featureIds) {
+      const val = parseBool(q.get(id));
+      if (val === true) state.features.add(id);
+      else if (val === false) state.features.delete(id);
+    }
+
+    const numbers = (q.get('numbers') || '').toLowerCase();
+    state.numbers = numbers === 'exact' || numbers === 'full' ? 'exact' : 'short';
+
+    const radius = parseFloat(q.get('radius'));
+    state.radius = Number.isFinite(radius) && radius >= 0 && radius <= 64 ? radius : tpl.radius;
+
+    const width = parseInt(q.get('width'), 10);
+    state.width = Number.isFinite(width) && width >= 100 && width <= 4096 ? width : null;
+
+    state.animated = parseBool(q.get('animated')) === true;
+    state.accent = normalizeHex(q.get('accent'));
+    state.bg = normalizeHex(q.get('bg'));
+    state.fg = normalizeHex(q.get('fg'));
+  }
+
+  function parseBool(raw) {
+    if (raw === null) return null;
+    const s = String(raw).trim().toLowerCase();
+    if (s === '' || s === '1' || s === 'true' || s === 'yes' || s === 'on') return true;
+    if (s === '0' || s === 'false' || s === 'no' || s === 'off') return false;
+    return null;
+  }
+
+  function normalizeHex(raw) {
+    if (!raw) return null;
+    let v = raw.trim().toLowerCase();
+    if (!v.startsWith('#')) v = '#' + v;
+    if (/^#[0-9a-f]{3}$/.test(v)) {
+      v = '#' + v[1] + v[1] + v[2] + v[2] + v[3] + v[3];
+    }
+    return /^#[0-9a-f]{6}$/.test(v) ? v : null;
+  }
+
+  // -------------------------------------------------------------------------
+  // Rendering sidebar controls
+  // -------------------------------------------------------------------------
+
+  function renderTypes() {
+    els.typeGrid.replaceChildren();
+    for (const tpl of meta.types) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'type-btn';
+      btn.dataset.type = tpl.id;
+      btn.setAttribute('role', 'radio');
+      btn.title = tpl.description;
+      const title = document.createElement('b');
+      title.textContent = tpl.name;
+      const dims = document.createElement('span');
+      dims.className = 'dims';
+      dims.textContent = `${tpl.width}×${tpl.height}`;
+      title.appendChild(dims);
+      const desc = document.createElement('span');
+      desc.textContent = tpl.description;
+      btn.append(title, desc);
+      btn.addEventListener('click', () => selectType(tpl.id));
+      els.typeGrid.appendChild(btn);
+    }
+  }
+
+  function renderThemes() {
+    els.themeGrid.replaceChildren();
+    for (const th of meta.themes) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'theme-btn';
+      btn.dataset.theme = th.id;
+      btn.setAttribute('role', 'radio');
+      btn.title = `${th.name} · ${th.bg} / ${th.accent}`;
+      const sw = document.createElement('span');
+      sw.className = 'swatch';
+      sw.style.setProperty('--sw-bg', th.bg);
+      sw.style.setProperty('--sw-accent', th.accent);
+      sw.style.setProperty('--sw-accent2', th.accent2);
+      sw.style.setProperty('--sw-fg', th.fg);
+      const metaEl = document.createElement('span');
+      metaEl.className = 'theme-meta';
+      const name = document.createElement('b');
+      name.textContent = th.name;
+      const sub = document.createElement('small');
+      sub.textContent = `${th.dark ? 'dark' : 'light'} · ${th.accent}`;
+      metaEl.append(name, sub);
+      btn.append(sw, metaEl);
+      btn.addEventListener('click', () => selectTheme(th.id));
+      els.themeGrid.appendChild(btn);
+    }
+  }
+
+  function renderFeatures() {
+    els.featureGrid.replaceChildren();
+    featureEls = new Map();
+    for (const feat of meta.features) {
+      const label = document.createElement('label');
+      label.className = 'feat';
+      label.title = feat.description;
+      const input = document.createElement('input');
+      input.type = 'checkbox';
+      input.dataset.feature = feat.id;
+      const box = document.createElement('span');
+      box.className = 'box';
+      box.innerHTML = '<svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.2 6.2 4.8 8.8 9.8 3.2" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      const name = document.createElement('span');
+      name.className = 'name';
+      name.textContent = feat.name;
+      label.append(input, box, name);
+      input.addEventListener('change', () => {
+        if (input.checked) state.features.add(feat.id);
+        else state.features.delete(feat.id);
+        scheduleRender(40);
+      });
+      featureEls.set(feat.id, input);
+      els.featureGrid.appendChild(label);
+    }
+  }
+
+  function selectType(id) {
+    if (!meta || state.type === id) return;
+    const tpl = meta.types.find((t) => t.id === id);
+    if (!tpl) return;
+    state.type = id;
+    state.features = new Set(tpl.defaults);
+    state.radius = tpl.radius;
+    syncTypeUI();
+    syncFeatureUI();
+    syncStyleUI();
+    scheduleRender(0, true);
+  }
+
+  function selectTheme(id) {
+    if (!meta || state.theme === id) return;
+    const th = meta.themes.find((t) => t.id === id);
+    if (!th) return;
+    state.theme = id;
+    state.accent = null;
+    state.bg = null;
+    state.fg = null;
+    syncThemeUI();
+    syncStyleUI();
+    scheduleRender(0, true);
+  }
+
+  function syncTypeUI() {
+    const tpl = template();
+    for (const btn of els.typeGrid.querySelectorAll('.type-btn')) {
+      const active = btn.dataset.type === state.type;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-checked', active ? 'true' : 'false');
+    }
+    els.typeHint.textContent = `${tpl.defaults.length} default features`;
+  }
+
+  function syncThemeUI() {
+    for (const btn of els.themeGrid.querySelectorAll('.theme-btn')) {
+      const active = btn.dataset.theme === state.theme;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-checked', active ? 'true' : 'false');
+    }
+  }
+
+  function syncFeatureUI() {
+    for (const [id, input] of featureEls) {
+      input.checked = state.features.has(id);
+    }
+  }
+
+  function syncColorRow(key) {
+    const th = theme();
+    const effective = state[key] || th[key];
+    const input = document.getElementById(`color-${key}`);
+    const hex = document.getElementById(`hex-${key}`);
+    const auto = document.querySelector(`[data-auto="${key}"]`);
+    if (input) input.value = effective;
+    if (hex) hex.textContent = effective;
+    if (auto) {
+      const custom = !!state[key];
+      auto.disabled = !custom;
+      auto.classList.toggle('is-custom', custom);
+      auto.title = custom ? `Reset to ${th.name} palette color` : `${th.name} palette color`;
+    }
+  }
+
+  function syncStyleUI() {
+    for (const btn of els.numbersSeg.querySelectorAll('button')) {
+      const active = btn.dataset.value === state.numbers;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    }
+    const radius = Math.max(0, Math.min(64, state.radius));
+    els.radiusRange.value = String(radius);
+    els.radiusRange.style.setProperty('--fill', `${(radius / 64) * 100}%`);
+    els.radiusVal.textContent = String(Math.round(state.radius));
+    els.widthInput.value = state.width ? String(state.width) : '';
+    els.widthInput.setCustomValidity('');
+    els.animatedToggle.checked = state.animated;
+    syncColorRow('accent');
+    syncColorRow('bg');
+    syncColorRow('fg');
+  }
+
+  function syncAll() {
+    syncTypeUI();
+    syncThemeUI();
+    syncFeatureUI();
+    syncStyleUI();
+  }
+
+  // -------------------------------------------------------------------------
+  // Preview rendering
+  // -------------------------------------------------------------------------
+
+  function scheduleRender(delay, immediate) {
+    clearTimeout(renderTimer);
+    if (immediate) {
+      refreshPreview();
+    } else {
+      renderTimer = setTimeout(refreshPreview, delay || 120);
+    }
+  }
+
+  function setLoading(loading) {
+    els.spinner.hidden = !loading;
+    els.stage.classList.toggle('is-loading', loading);
+  }
+
+  function setReady(ready) {
+    els.dlSvg.disabled = !ready;
+    els.dlPng.disabled = !ready;
+    els.copyEmbed.disabled = !ready;
+    els.copyUrl.disabled = !ready;
+    if (ready) {
+      els.openSvg.href = lastRenderedUrl || cardUrl(false);
+      els.openSvg.setAttribute('aria-disabled', 'false');
+      els.openSvg.style.opacity = '';
+      els.openSvg.style.pointerEvents = '';
+    } else {
+      els.openSvg.removeAttribute('href');
+      els.openSvg.setAttribute('aria-disabled', 'true');
+      els.openSvg.style.opacity = '.45';
+      els.openSvg.style.pointerEvents = 'none';
+    }
+  }
+
+  function showEmpty() {
+    currentSvgBlob = null;
+    els.img.hidden = true;
+    els.error.hidden = true;
+    els.empty.hidden = false;
+    els.meta.textContent = 'Enter a plugin ID to preview its card';
+    els.dims.textContent = 'SVG';
+    document.title = pageTitle;
+    setReady(false);
+    updateEmbed();
+  }
+
+  function showError(message) {
+    currentSvgBlob = null;
+    els.img.hidden = true;
+    els.empty.hidden = true;
+    els.error.hidden = false;
+    els.errorText.textContent = message;
+    els.meta.textContent = 'Preview unavailable';
+    els.dims.textContent = '—';
+    setReady(false);
+    updateEmbed();
+  }
+
+  async function refreshPreview() {
+    const id = state.id.trim();
+    const seq = ++reqSeq;
+    if (!id) {
+      setLoading(false);
+      persistState();
+      showEmpty();
+      return;
+    }
+
+    persistState();
+    setLoading(true);
+    els.error.hidden = true;
+    if (!currentSvgBlob) els.empty.hidden = true;
+    const url = cardUrl(false);
+
+    try {
+      const res = await fetch(url, { headers: { Accept: 'image/svg+xml' } });
+      if (seq !== reqSeq) return;
+      if (!res.ok) {
+        let message = `The card endpoint returned HTTP ${res.status}.`;
+        try {
+          const body = await res.json();
+          if (body && body.error) message = body.error;
+        } catch (_) {}
+        showError(message);
+        return;
+      }
+      const svgText = await res.text();
+      if (seq !== reqSeq) return;
+
+      const doc = new DOMParser().parseFromString(svgText, 'image/svg+xml');
+      const root = doc.documentElement;
+      if (!root || root.nodeName.toLowerCase() === 'parsererror' || root.getElementsByTagName('parsererror').length) {
+        showError('The server returned an invalid SVG document.');
+        return;
+      }
+      const baseW = parseFloat(root.getAttribute('width')) || template().width || 900;
+      const baseH = parseFloat(root.getAttribute('height')) || template().height || 300;
+      const titleEl = doc.getElementsByTagName('title')[0];
+      const rawTitle = (titleEl && titleEl.textContent) || '';
+      const name = rawTitle.replace(/\s+—\s+Acode plugin card\s*$/, '').trim() || id;
+
+      currentSvgBlob = new Blob([svgText], { type: 'image/svg+xml' });
+      if (previewObjectUrl) URL.revokeObjectURL(previewObjectUrl);
+      previewObjectUrl = URL.createObjectURL(currentSvgBlob);
+      els.img.src = previewObjectUrl;
+      els.img.alt = `${name} plugin card`;
+      els.img.hidden = false;
+      els.empty.hidden = true;
+      els.error.hidden = true;
+
+      previewInfo = { name, w: Math.round(baseW), h: Math.round(baseH) };
+      lastRenderedUrl = url;
+      els.meta.textContent = `${name} · ${state.type} · ${state.theme}`;
+      els.dims.textContent = `${fmtDim(baseW)} × ${fmtDim(baseH)}`;
+      document.title = `${name} card — Acode Plugin Card Studio`;
+      setReady(true);
+      updateEmbed();
+    } catch (err) {
+      if (seq !== reqSeq) return;
+      showError('Could not reach the card API. Check that the server is running and try again.');
+    } finally {
+      if (seq === reqSeq) setLoading(false);
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // Embed snippets & copy
+  // -------------------------------------------------------------------------
+
+  function updateEmbed() {
+    if (!currentSvgBlob) {
+      els.embedCode.textContent = 'Enter a plugin ID to generate embed code.';
+      els.cardUrl.textContent = '—';
+      els.cardUrl.removeAttribute('title');
+      return;
+    }
+    const url = lastRenderedUrl || cardUrl(false);
+    const name = previewInfo.name.replace(/[\[\]]/g, '').trim() || state.id.trim();
+    const store = `https://acode.app/plugin/${encodeURIComponent(state.id.trim())}`;
+    let text;
+    if (activeTab === 'markdown') {
+      text = `[![${name} plugin card](${url})](${store})`;
+    } else if (activeTab === 'html') {
+      text = `<a href="${escapeHtml(store)}"><img src="${escapeHtml(url)}" alt="${escapeHtml(name)} plugin card" width="${previewInfo.w}" height="${previewInfo.h}" /></a>`;
+    } else if (activeTab === 'bbcode') {
+      text = `[url=${store}][img]${url}[/img][/url]`;
+    } else {
+      text = url;
+    }
+    els.embedCode.textContent = text;
+    els.cardUrl.textContent = url;
+    els.cardUrl.title = url;
+  }
+
+  function showToast(message) {
+    els.toast.textContent = message;
+    els.toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => els.toast.classList.remove('show'), 1900);
+  }
+
+  async function copyText(text, okMessage) {
+    if (!text) return;
+    let ok = false;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        ok = true;
+      }
+    } catch (_) {}
+    if (!ok) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.top = '-1000px';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        ok = document.execCommand('copy');
+        ta.remove();
+      } catch (_) {}
+    }
+    showToast(ok ? okMessage : 'Copy failed — select the text and copy manually');
+  }
+
+  // -------------------------------------------------------------------------
+  // Downloads
+  // -------------------------------------------------------------------------
+
+  function triggerDownload(url, filename) {
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  function downloadSvg() {
+    if (!currentSvgBlob) return;
+    const url = URL.createObjectURL(currentSvgBlob);
+    triggerDownload(url, `${safeId()}-${state.type}.svg`);
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    showToast('SVG downloaded');
+  }
+
+  async function downloadPng() {
+    if (!currentSvgBlob) return;
+    const blobUrl = URL.createObjectURL(currentSvgBlob);
+    try {
+      const img = new Image();
+      await new Promise((resolve, reject) => {
+        img.onload = () => resolve();
+        img.onerror = () => reject(new Error('image load failed'));
+        img.src = blobUrl;
+      });
+      const baseW = img.naturalWidth || previewInfo.w || template().width || 900;
+      const baseH = img.naturalHeight || previewInfo.h || template().height || 300;
+      const scale = Math.max(1, Math.min(3, 1800 / baseW));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(baseW * scale);
+      canvas.height = Math.round(baseH * scale);
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('canvas unavailable');
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const pngBlob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+      if (!pngBlob) throw new Error('png encoding failed');
+      const pngUrl = URL.createObjectURL(pngBlob);
+      triggerDownload(pngUrl, `${safeId()}-${state.type}.png`);
+      setTimeout(() => URL.revokeObjectURL(pngUrl), 5000);
+      showToast(`PNG downloaded (${canvas.width}×${canvas.height})`);
+    } catch (_) {
+      showToast('PNG export failed — try Download SVG');
+    } finally {
+      URL.revokeObjectURL(blobUrl);
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // Popular plugin suggestions
+  // -------------------------------------------------------------------------
+
+  async function loadSuggestions() {
+    let items = [];
+    try {
+      const res = await fetch('/api/v1/plugins?order_by=popular&limit=8');
+      if (res.ok) {
+        const body = await res.json();
+        if (body && Array.isArray(body.data)) items = body.data;
+      }
+    } catch (_) {}
+    if (!items.length) {
+      items = [
+        { id: 'acode.ai.agent', name: 'Acode AI Agent' },
+        { id: 'acode.plugin.python', name: 'Python' },
+      ];
+    }
+    const seen = new Set();
+    const unique = [];
+    for (const item of items) {
+      if (!item || typeof item.id !== 'string' || seen.has(item.id)) continue;
+      seen.add(item.id);
+      unique.push(item);
+      if (unique.length >= 8) break;
+    }
+    els.datalist.replaceChildren();
+    for (const item of unique) {
+      const opt = document.createElement('option');
+      opt.value = item.id;
+      opt.label = item.name || item.id;
+      els.datalist.appendChild(opt);
+    }
+    for (const old of els.quickPicks.querySelectorAll('.chip-btn')) old.remove();
+    for (const item of unique.slice(0, 7)) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'chip-btn';
+      btn.textContent = item.name || item.id;
+      btn.title = item.id;
+      btn.addEventListener('click', () => {
+        state.id = item.id;
+        els.pluginId.value = item.id;
+        scheduleRender(0, true);
+      });
+      els.quickPicks.appendChild(btn);
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // Events
+  // -------------------------------------------------------------------------
+
+  function bindEvents() {
+    els.pluginForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      state.id = els.pluginId.value.trim();
+      scheduleRender(0, true);
+    });
+    els.pluginId.addEventListener('input', () => {
+      state.id = els.pluginId.value;
+      scheduleRender(320);
+    });
+    els.pluginId.addEventListener('change', () => {
+      state.id = els.pluginId.value.trim();
+      els.pluginId.value = state.id;
+      scheduleRender(0, true);
+    });
+
+    els.resetFeatures.addEventListener('click', () => {
+      state.features = new Set(template().defaults);
+      syncFeatureUI();
+      scheduleRender(0, true);
+    });
+
+    els.resetStyle.addEventListener('click', () => {
+      const tpl = template();
+      state.numbers = 'short';
+      state.radius = tpl.radius;
+      state.width = null;
+      state.animated = false;
+      state.accent = null;
+      state.bg = null;
+      state.fg = null;
+      syncStyleUI();
+      scheduleRender(0, true);
+    });
+
+    for (const btn of els.numbersSeg.querySelectorAll('button')) {
+      btn.addEventListener('click', () => {
+        if (state.numbers === btn.dataset.value) return;
+        state.numbers = btn.dataset.value;
+        syncStyleUI();
+        scheduleRender(0, true);
+      });
+    }
+
+    els.radiusRange.addEventListener('input', () => {
+      state.radius = Number(els.radiusRange.value);
+      els.radiusRange.style.setProperty('--fill', `${(state.radius / 64) * 100}%`);
+      els.radiusVal.textContent = String(Math.round(state.radius));
+      scheduleRender(90);
+    });
+
+    els.widthInput.addEventListener('input', () => {
+      const raw = els.widthInput.value.trim();
+      if (raw === '') {
+        state.width = null;
+        els.widthInput.setCustomValidity('');
+        scheduleRender(150);
+        return;
+      }
+      const value = Number(raw);
+      if (Number.isInteger(value) && value >= 100 && value <= 4096) {
+        state.width = value;
+        els.widthInput.setCustomValidity('');
+        scheduleRender(180);
+      } else {
+        els.widthInput.setCustomValidity('Width must be between 100 and 4096 px.');
+      }
+    });
+    els.widthInput.addEventListener('change', () => {
+      const raw = els.widthInput.value.trim();
+      els.widthInput.setCustomValidity('');
+      if (raw === '') {
+        state.width = null;
+      } else {
+        const value = Number(raw);
+        if (Number.isInteger(value) && value >= 100 && value <= 4096) state.width = value;
+      }
+      els.widthInput.value = state.width ? String(state.width) : '';
+      scheduleRender(0, true);
+    });
+
+    els.animatedToggle.addEventListener('change', () => {
+      state.animated = els.animatedToggle.checked;
+      scheduleRender(0, true);
+    });
+
+    for (const key of ['accent', 'bg', 'fg']) {
+      const input = document.getElementById(`color-${key}`);
+      input.addEventListener('input', () => {
+        state[key] = input.value;
+        const hex = document.getElementById(`hex-${key}`);
+        const auto = document.querySelector(`[data-auto="${key}"]`);
+        if (hex) hex.textContent = input.value;
+        if (auto) {
+          auto.disabled = false;
+          auto.classList.add('is-custom');
+          auto.title = `Reset to ${theme().name} palette color`;
+        }
+        scheduleRender(160);
+      });
+    }
+    for (const btn of document.querySelectorAll('[data-auto]')) {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.auto;
+        state[key] = null;
+        syncColorRow(key);
+        scheduleRender(0, true);
+      });
+    }
+
+    els.dlSvg.addEventListener('click', downloadSvg);
+    els.dlPng.addEventListener('click', downloadPng);
+
+    for (const btn of els.embedTabs.querySelectorAll('button')) {
+      btn.addEventListener('click', () => {
+        activeTab = btn.dataset.tab;
+        for (const other of els.embedTabs.querySelectorAll('button')) {
+          const active = other === btn;
+          other.classList.toggle('active', active);
+          other.setAttribute('aria-selected', active ? 'true' : 'false');
+        }
+        updateEmbed();
+      });
+    }
+
+    els.copyEmbed.addEventListener('click', () => {
+      copyText(els.embedCode.textContent, 'Embed code copied');
+    });
+    els.copyUrl.addEventListener('click', () => {
+      copyText(lastRenderedUrl || cardUrl(false), 'Card URL copied');
+    });
+  }
+
+  async function init() {
+    try {
+      const res = await fetch('/api/v1/cards/options');
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      meta = await res.json();
+      if (!meta || !Array.isArray(meta.types) || !meta.types.length || !Array.isArray(meta.themes) || !meta.themes.length) {
+        throw new Error('invalid options payload');
+      }
+    } catch (_) {
+      els.meta.textContent = 'Options unavailable';
+      showError('Failed to load card options from /api/v1/cards/options.');
+      return;
+    }
+
+    renderTypes();
+    renderThemes();
+    renderFeatures();
+    parseInitialState();
+    els.pluginId.value = state.id;
+    syncAll();
+    bindEvents();
+    setReady(false);
+    loadSuggestions();
+    refreshPreview();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+</body>
+</html>

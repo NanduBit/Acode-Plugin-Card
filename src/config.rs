@@ -9,6 +9,7 @@ pub struct Config {
     pub catalog_cache_ttl_secs: u64,
     pub asset_cache_ttl_secs: u64,
     pub comments_cache_ttl_secs: u64,
+    pub card_cache_ttl_secs: u64,
     pub request_timeout_secs: u64,
 }
 
@@ -25,6 +26,7 @@ impl Config {
             catalog_cache_ttl_secs: env_u64("CATALOG_CACHE_TTL_SECS", 300),
             asset_cache_ttl_secs: env_u64("ASSET_CACHE_TTL_SECS", 3600),
             comments_cache_ttl_secs: env_u64("COMMENTS_CACHE_TTL_SECS", 60),
+            card_cache_ttl_secs: env_u64("CARD_CACHE_TTL_SECS", 300),
             request_timeout_secs: env_u64("REQUEST_TIMEOUT_SECS", 20),
         }
     }

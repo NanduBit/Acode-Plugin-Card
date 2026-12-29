@@ -1,6 +1,6 @@
-# Acode Plugins Wrapper API (`api.md`)
+# Acode Plugins Wrapper API & Card Studio (`api.md`)
 
-High-speed Rust (`axum` + `reqwest` HTTP/2 + `moka` TTL cache) wrapper around **all public data** served by [acode.app/plugins](https://acode.app/plugins).
+High-speed Rust (`axum` + `reqwest` HTTP/2 + `moka` TTL cache) wrapper around **all public data** served by [acode.app/plugins](https://acode.app/plugins), plus a built-in **SVG plugin card generator** and interactive studio at `GET /`.
 
 Base URL (default): `http://localhost:8080`
 
@@ -52,7 +52,7 @@ The wrapper normalizes, enriches, caches, and proxies every public endpoint disc
 
 ## Response Conventions & Errors
 
-- All JSON responses are UTF-8 and gzip/brotli compressed when accepted.
+- All JSON responses are UTF-8 and gzip/brotli compressed when accepted. Card endpoints (`/card/{id}` and aliases) return `image/svg+xml` on success; their errors still use the JSON schema below.
 - CORS is open (`*`) for `GET`, `HEAD`, `OPTIONS`.
 - Polymorphic upstream fields are normalized:
   - `keywords`: always `string[]` (parsed from upstream JSON string).
@@ -83,7 +83,8 @@ Error codes: `bad_request` (400), `paid_plugin_required` (402), `forbidden` (403
 | `CACHE_TTL_SECS` | `120` | TTL for plugin/user/meta JSON cache |
 | `COMMENTS_CACHE_TTL_SECS` | `60` | TTL for comments/reviews cache |
 | `CATALOG_CACHE_TTL_SECS` | `300` | TTL for full-catalog cache (`/all`, `/keywords`, deep stats) |
-| `ASSET_CACHE_TTL_SECS` | `3600` | TTL for cached PNG/SVG binary assets |
+| `ASSET_CACHE_TTL_SECS` | `3600` | TTL for cached PNG/SVG binary assets (and plugin icons embedded in cards) |
+| `CARD_CACHE_TTL_SECS` | `300` | TTL for rendered SVG card artifacts and card `Cache-Control` max-age |
 | `REQUEST_TIMEOUT_SECS` | `20` | Upstream HTTP request timeout |
 | `RUST_LOG` | `acode_plugins_api=info,tower_http=info` | Tracing filter |
 
@@ -91,18 +92,129 @@ Error codes: `bad_request` (400), `paid_plugin_required` (402), `forbidden` (403
 
 ## Endpoints Reference
 
-### 1. Discovery & Health
+### 1. Discovery, Health & Card Studio Homepage
 
 #### `GET /`
-Returns a JSON discovery document listing all available endpoints.
+Returns the interactive **Acode Plugin Card Studio** HTML page: type a plugin ID, choose a layout/theme/features, tune style and colors, see a live preview, copy Markdown/HTML/BBCode/URL embeds, download the SVG, or export PNG client-side via canvas. Customization state is reflected in the page URL for sharing.
+
+#### `GET /api` or `GET /api/v1`
+Returns a JSON discovery document listing all available endpoints (cards, plugins, comments, users, meta, OG).
 
 #### `GET /health`
-Returns server status, upstream origin, cache entry counts, and configured TTLs.
+Returns server status, upstream origin, cache entry counts (including `card_entries`), and configured TTLs (including `cards`).
 - Query params: `deep=true` (also pings upstream `/api/status` and reports `upstream_reachable`).
 
 ---
 
-### 2. Plugins — Catalog & Search
+### 2. Plugin Cards (SVG)
+
+Generate fast, self-contained, embeddable SVG cards for any plugin. No headless browser or image tooling is required — the Rust server composes vector SVGs directly, embeds the plugin icon as an inline base64 data URI, and caches the final rendered artifact.
+
+#### `GET /card/{id}`
+Aliases: `GET /api/v1/cards/{id}` and `GET /api/v1/plugins/{id}/card`
+
+Returns `image/svg+xml; charset=utf-8`. Plugin details, optional stats, and the plugin icon are fetched concurrently upstream (HTTP/2) on cache misses. `{id}` follows the same validation rules as `/api/v1/plugins/{id}`.
+
+| Query Param | Aliases | Default | Values / Description |
+| --- | --- | --- | --- |
+| `type` | `style`, `layout`, `template` | `hero` | `hero` (`default`/`wide`), `compact` (`badge`/`slim`), `stats` (`analytics`/`stat`), `terminal` (`term`/`cli`/`console`), `minimal` (`clean`/`strip`), `banner` (`og`/`social`), `tile` (`square`/`poster`) |
+| `theme` | — | `acode` | Theme ID (see below); aliases: `dark`→`acode`, `light`→`acode-light`, `tokyo-night`→`tokyonight`, `mocha`→`catppuccin`, `github`→`github-dark`, `synth`→`synthwave` |
+| `show` | — | template defaults | Comma-separated feature IDs to force-enable (e.g. `show=license,editor`; `all` allowed) |
+| `hide` | — | — | Comma-separated feature IDs to force-disable (e.g. `hide=keywords,branding`; `all` allowed) |
+| `icon`, `author`, `verified`, `description`, `keywords`, `stats`, `version`, `license`, `editor`, `price`, `comments`, `updated`, `branding` | — | template defaults | Explicit feature flags: `1/0`, `true/false`, `yes/no`, `on/off`. Applied after `show`/`hide`. |
+| `numbers` | — | `short` | `short` (`25.2k`) or `exact` (`24,699`); aliases `compact`→`short`, `full`→`exact` |
+| `accent`, `bg`, `fg` | — | theme palette | Custom colors as 3- or 6-digit hex (`#3499fe`; URL-encode `#` as `%23`). A custom `bg` automatically derives surfaces, borders, and muted text. |
+| `radius` | — | template default | Corner radius `0`–`64` (decimals allowed) |
+| `width` | — | native width | Output width in px `100`–`4096`; height scales proportionally |
+| `animated` | — | `false` | Adds subtle SVG CSS animation (float/pulse/blink); disabled under `prefers-reduced-motion` |
+| `download` | — | `false` | Adds `Content-Disposition: attachment; filename="{id}-{type}-{theme}.svg"` (not part of the cache key) |
+
+**Templates**
+
+| `type` | Base size | Layout |
+| --- | --- | --- |
+| `hero` | 900 × ~288 | Wide feature card: icon, title, meta pills, description, keyword chips, stats, branding |
+| `compact` | 640 × ~142 | Slim one-glance card for READMEs and lists |
+| `stats` | 760 × ~360 | Analytics dashboard: metric tiles (downloads, rating, votes, comments), approval bar, updated date |
+| `terminal` | 760 × ~350 | Monospace terminal window with prompt line, key/value metadata, icon |
+| `minimal` | 680 × ~120 | Clean strip with icon, name/meta, and right-aligned stat blocks |
+| `banner` | 1200 × 630 | Fixed Open Graph / social preview banner |
+| `tile` | 440 × ~420 | Centered square tile for showcases and grids |
+
+Heights adapt to content and selected features; `banner` keeps its fixed 1200×630 size. Measurements below are nominal — the actual SVG `width`/`height` attributes reflect the rendered layout.
+
+**Features**
+
+`icon`, `author`, `verified`, `description`, `keywords`, `stats` (downloads + rating; the `stats` template also shows votes), `version`, `license`, `editor`, `price`, `comments`, `updated`, `branding`.
+
+Base defaults: `icon`, `author`, `verified`, `stats`, `version`. Each template enables extra defaults:
+- `hero`: + `description`, `keywords`, `license`, `editor`, `price`, `comments`, `branding`
+- `compact`: + `price`, `branding`
+- `stats`: + `license`, `editor`, `price`, `comments`, `updated`, `branding`
+- `terminal`: + `keywords`, `license`, `editor`, `price`, `comments`, `updated`
+- `minimal`: base only
+- `banner`: + `description`, `keywords`, `license`, `editor`, `price`, `comments`, `updated`, `branding`
+- `tile`: + `keywords`, `price`, `comments`, `branding`
+
+**Themes**
+
+`acode` (dark, default), `acode-light`, `midnight`, `dracula`, `nord`, `tokyonight`, `catppuccin`, `gruvbox`, `github-dark`, `sunset`, `emerald`, `synthwave`, `mono`, `ocean`, `paper`, `blossom`.
+
+**Response, caching & errors**
+
+- `Content-Type: image/svg+xml; charset=utf-8`, `X-Content-Type-Options: nosniff`
+- `ETag` (SHA-256 prefix of the rendered SVG); conditional `If-None-Match` requests return `304 Not Modified`
+- `Cache-Control: public, max-age={CARD_CACHE_TTL_SECS}, stale-while-revalidate={2 × CARD_CACHE_TTL_SECS}`
+- Rendered SVG + ETag are cached in memory (`cards` cache, default TTL 300s); icon bytes share the `assets` cache
+- Invalid type/theme/feature/boolean/radius/width/color values return standard JSON `400 bad_request`; unknown plugin IDs return `404 not_found`
+- SVG includes `<title>`, `<desc>`, and `role="img"` for accessibility; icon is an inline `data:image/...;base64,...` URI (falls back to a monogram tile if the icon cannot be fetched)
+
+#### `GET /api/v1/cards/options`
+Machine-readable metadata for building customizers (also consumed by the built-in studio at `/`):
+```json
+{
+  "endpoint": "/card/{plugin_id}",
+  "formats": ["svg"],
+  "numbers": ["short", "exact"],
+  "types": [
+    {
+      "id": "hero",
+      "name": "Hero",
+      "description": "Wide feature card with icon, description, tags and stats",
+      "width": 900,
+      "height": 288,
+      "radius": 26,
+      "defaults": ["icon", "author", "verified", "description", "keywords", "stats", "version", "license", "editor", "price", "comments", "branding"]
+    }
+  ],
+  "themes": [
+    {
+      "id": "acode", "name": "Acode", "dark": true,
+      "bg": "#101011", "bg2": "#15171d", "surface": "#191b21", "border": "#2a2d36",
+      "chip": "#1f2530", "fg": "#f1f2f4", "muted": "#9aa2b2",
+      "accent": "#3499fe", "accent2": "#5eead4", "star": "#fbb315"
+    }
+  ],
+  "features": [
+    { "id": "icon", "name": "Icon", "description": "Embed the plugin icon (self-contained data URI)" }
+  ]
+}
+```
+
+#### Card Examples
+```bash
+curl -o hero.svg "http://localhost:8080/card/acode.ai.agent"
+curl -o terminal.svg "http://localhost:8080/card/acode.ai.agent?type=terminal&theme=dracula&numbers=exact"
+curl -o light.svg "http://localhost:8080/card/acode.ai.agent?type=hero&theme=acode-light&hide=keywords&radius=12"
+curl -o custom.svg "http://localhost:8080/card/acode.ai.agent?type=tile&accent=%23ff3366&bg=%23001a2b&fg=%23e6f7ff&width=600&animated=1"
+curl -JO "http://localhost:8080/card/acode.ai.agent?download=1&type=banner"
+```
+Markdown embed:
+```md
+[![Acode AI Agent plugin card](http://localhost:8080/card/acode.ai.agent?type=hero&theme=acode)](https://acode.app/plugin/acode.ai.agent)
+```
+
+### 3. Plugins — Catalog & Search
 
 #### `GET /api/v1/plugins`
 Search, filter, sort, and paginate plugins from the live catalog. Unlike calling `acode.app` directly, this sends `Referer: https://acode.app/plugins` so `ace`-only plugins are not silently hidden.
@@ -181,6 +293,8 @@ Search, filter, sort, and paginate plugins from the live catalog. Unlike calling
         "icon_data": "/api/v1/plugins/acode.ai.agent/icon/data",
         "og_image": "/api/v1/plugins/acode.ai.agent/og",
         "og_data": "/api/v1/plugins/acode.ai.agent/og/data",
+        "card": "/card/acode.ai.agent",
+        "api_card": "/api/v1/plugins/acode.ai.agent/card",
         "badges": {
           "downloads": "/api/v1/plugins/acode.ai.agent/badge/downloads",
           "rating": "/api/v1/plugins/acode.ai.agent/badge/rating",
@@ -233,7 +347,7 @@ Returns plugins registered for a given mode/filename/extension pattern (shorthan
 
 ---
 
-### 3. Single Plugin — Details, Assets, Stats & Reviews
+### 4. Single Plugin — Details, Assets, Stats & Reviews
 
 #### `GET /api/v1/plugins/{id}`
 Full plugin detail record. Includes all summary fields plus:
@@ -342,7 +456,7 @@ Returns paginated reviews/comments for a plugin plus summary statistics.
 
 ---
 
-### 4. Comments (Direct Lookup)
+### 5. Comments (Direct Lookup)
 
 #### `GET /api/v1/comments/{comment_id}`
 Fetches a single comment by numeric ID. Upstream includes `flagged_by_author` on this endpoint, exposed as a boolean here.
@@ -368,7 +482,7 @@ Fetches a single comment by numeric ID. Upstream includes `flagged_by_author` on
 
 ---
 
-### 5. Authors / Users
+### 6. Authors / Users
 
 #### `GET /api/v1/users/{user_id}`
 Public author profile enriched with social profile URLs (`github_url`, `x_url`, `linkedin_url`, `profile_url`, `plugins_url`, `full_url`) and booleans (`verified`, `acode_pro`).
@@ -400,7 +514,7 @@ Fetches user profile and all their plugins **concurrently** and returns:
 
 ---
 
-### 6. Ecosystem Metadata & Directory Assets
+### 7. Ecosystem Metadata & Directory Assets
 
 #### `GET /api/v1/meta/status`
 Aggregates `/api/status`, `/api/server-time`, and `/api/telegram-members-count` concurrently.
@@ -457,4 +571,13 @@ curl "http://localhost:8080/api/v1/users/53708/full"
 
 # Deep marketplace analytics
 curl "http://localhost:8080/api/v1/meta/stats?deep=true"
+
+# Generate an SVG card (default hero layout, Acode dark theme)
+curl "http://localhost:8080/card/acode.ai.agent" -o card.svg
+
+# Customized terminal card with exact counts, Dracula theme and custom accent
+curl "http://localhost:8080/card/acode.ai.agent?type=terminal&theme=dracula&numbers=exact&accent=%23ff3366" -o card.svg
+
+# Discover card templates, themes and features (used by the homepage studio at /)
+curl "http://localhost:8080/api/v1/cards/options"
 ```
