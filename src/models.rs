@@ -249,6 +249,8 @@ pub struct ProxyLinks {
     pub icon_data: String,
     pub og_image: String,
     pub og_data: String,
+    pub card: String,
+    pub api_card: String,
     pub badges: BadgeLinks,
     pub check_update: String,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -627,6 +629,8 @@ pub fn normalize_plugin_summary(raw: RawPlugin, upstream_base: &str) -> PluginSu
         icon_data: format!("/api/v1/plugins/{encoded_id}/icon/data"),
         og_image: format!("/api/v1/plugins/{encoded_id}/og"),
         og_data: format!("/api/v1/plugins/{encoded_id}/og/data"),
+        card: format!("/card/{encoded_id}"),
+        api_card: format!("/api/v1/plugins/{encoded_id}/card"),
         badges: BadgeLinks {
             downloads: format!("/api/v1/plugins/{encoded_id}/badge/downloads"),
             rating: format!("/api/v1/plugins/{encoded_id}/badge/rating"),
